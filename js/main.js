@@ -134,6 +134,7 @@
     };
 
     const returnToTitle = () => {
+      if (processing) return; // 駒の移動アニメーション中は無視
       ns.stopBgm();
       peekedPieceId = null;
       state = ns.createGameState();
@@ -142,7 +143,7 @@
 
     document.getElementById('start-btn').addEventListener('click', () => {
       ns.initAudio();
-      if (localStorage.getItem('tutorialSeen') !== 'true') {
+      if (ns.storageGet('tutorialSeen') !== 'true') {
         ns.startTutorial(beginGame);
         return;
       }
@@ -157,6 +158,7 @@
     document.getElementById('quit-btn').addEventListener('click', returnToTitle);
 
     document.getElementById('undo-btn').addEventListener('click', () => {
+      if (processing) return; // 駒の移動アニメーション中は無視
       peekedPieceId = null;
       state = ns.undoMove(state);
       render();

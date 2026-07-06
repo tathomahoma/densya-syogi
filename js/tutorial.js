@@ -352,7 +352,7 @@ window.DenshaShogi = window.DenshaShogi || {};
   const finish = (skipped) => {
     active = false;
     clearTimers();
-    localStorage.setItem('tutorialSeen', 'true');
+    ns.storageSet('tutorialSeen', 'true');
     ns.showScreen('title-screen');
     ns.stopFanfare();
 
