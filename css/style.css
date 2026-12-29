@@ -255,6 +255,36 @@ html, body {
   pointer-events: none;
 }
 
+/* --- うごける ばしょ (§5.8.4) --- */
+/* 色・形・左右の位置で区別し、中央のまると右上のバッジを避けて下の隅に置く */
+
+.reach-mark {
+  position: absolute;
+  bottom: 4%;
+  width: 26%;
+  height: 26%;
+  border: 1px solid #fff;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.reach-red {
+  left: 4%;
+  background: #d03838;
+  border-radius: 50%;
+}
+
+.reach-blue {
+  right: 6%;
+  background: #2858c8;
+  transform: rotate(45deg) scale(0.9);
+}
+
+.reach-mark.reach-dimmed {
+  opacity: 0.3;
+}
+
 /* --- 駒 --- */
 
 .piece {
@@ -442,7 +472,9 @@ html, body {
 }
 
 .ctrl-btn {
-  flex: 1;
+  flex: 1 1 auto; /* 文字数に応じて幅を配分し、狭い画面でも折り返さない */
+  padding: 0 4px;
+  white-space: nowrap;
   min-height: 52px;
   font-size: 20px;
   font-family: inherit;
@@ -457,6 +489,18 @@ html, body {
 .ctrl-btn:active {
   transform: scale(0.95);
   background: #d8d0c4;
+}
+
+/* オン/オフ切り替え。オンは色だけでなく太枠でも示す */
+.ctrl-btn.toggle-btn {
+  min-height: 60px;
+}
+
+.ctrl-btn.toggle-btn[aria-pressed="true"] {
+  background: #fff6d8;
+  border: 5px solid #b08020;
+  color: #333;
+  font-weight: bold;
 }
 
 /* --- 勝利画面 --- */
@@ -489,6 +533,10 @@ html, body {
   .turn-display {
     font-size: 20px;
     padding: 8px 0;
+  }
+
+  .ctrl-btn {
+    font-size: 18px;
   }
 
   .piece {

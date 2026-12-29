@@ -471,6 +471,25 @@ window.DenshaShogi = window.DenshaShogi || {};
     btn.textContent = `⚠️ あぶないよ サイン：${enabled ? 'オン' : 'オフ'}`;
   };
 
+  // --- うごける ばしょ設定 (§5.8.4) ---
+
+  // localStorage が使えない環境でも切り替えられるよう、値はメモリにも持つ
+  let moveAreaEnabled = ns.storageGet('moveAreaEnabled') === 'true';
+
+  ns.getMoveAreaEnabled = () => moveAreaEnabled;
+
+  ns.setMoveAreaEnabled = (enabled) => {
+    moveAreaEnabled = enabled;
+    ns.storageSet('moveAreaEnabled', enabled ? 'true' : 'false');
+  };
+
+  ns.updateMoveAreaButton = () => {
+    const btn = document.getElementById('move-area-btn');
+    const enabled = ns.getMoveAreaEnabled();
+    btn.textContent = `👣 ${enabled ? 'オン' : 'オフ'}`;
+    btn.setAttribute('aria-pressed', String(enabled));
+  };
+
   // --- 画面制御 ---
 
   /**

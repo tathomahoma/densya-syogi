@@ -12,10 +12,18 @@
     const side = ns.currentSide(state);
     const threatenedIds = side ? ns.threatenedPieceIds(state.pieces, side) : [];
 
+    const moveAreas = side && ns.getMoveAreaEnabled()
+      ? {
+        red: ns.reachablePositions(state.pieces, 'red'),
+        blue: ns.reachablePositions(state.pieces, 'blue'),
+      }
+      : null;
+
     ns.renderBoard(state, {
       peekedPieceId,
       threatenedIds,
       hintsEnabled: ns.getHintsEnabled(),
+      moveAreas,
     });
 
     if (side) {
@@ -184,7 +192,15 @@
       ns.updateHintsButton();
     });
 
+    document.getElementById('move-area-btn').addEventListener('click', () => {
+      ns.setMoveAreaEnabled(!ns.getMoveAreaEnabled());
+      ns.updateMoveAreaButton();
+      // 移動アニメーション中は再描画しない（完了時の render() で反映される）
+      if (!processing) render();
+    });
+
     ns.updateHintsButton();
+    ns.updateMoveAreaButton();
     ns.initTutorialNav();
     ns.initBoard(document.getElementById('board'), handleCellTap);
   });

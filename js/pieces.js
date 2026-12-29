@@ -218,6 +218,23 @@ window.DenshaShogi = window.DenshaShogi || {};
   };
 
   /**
+   * 指定サイドの全駒が次の1手で動けるマスを、重複なしで返す（§5.8.4）。
+   * @param {Piece[]} pieces
+   * @param {Side} side
+   * @returns {Position[]}
+   */
+  ns.reachablePositions = (pieces, side) => {
+    const byKey = {};
+    for (const p of pieces) {
+      if (p.side !== side) continue;
+      for (const pos of ns.movablePositions(pieces, p)) {
+        byKey[`${pos.row},${pos.col}`] = pos;
+      }
+    }
+    return Object.values(byKey);
+  };
+
+  /**
    * @returns {Piece[]}
    */
   ns.createInitialPieces = () => {

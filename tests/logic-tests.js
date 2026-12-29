@@ -135,6 +135,23 @@ window.DenshaShogi = window.DenshaShogi || {};
     ];
     const safeThreat = ns.threatenedPieceIds(safePieces, 'red');
     assert('離れた駒はきけん判定されない', safeThreat.length === 0);
+
+    // --- §5.8.4 うごける ばしょ ---
+    const keysOf = (positions) => positions.map((p) => `${p.row},${p.col}`).sort().join(' ');
+
+    assert('うごける ばしょ: 初期配置のあか', keysOf(ns.reachablePositions(pieces, 'red')) === '1,1 1,3 1,5 2,2 2,4 2,7 3,3 3,5');
+    assert('うごける ばしょ: 初期配置のあお', keysOf(ns.reachablePositions(pieces, 'blue')) === '4,3 4,5 5,1 5,4 5,6 6,3 6,5 6,7');
+
+    const overlapPieces = [
+      { id: 'r-1', side: 'red', type: 'tokkyuu', pos: { row: 3, col: 3 }, captured: false, promoted: false },
+      { id: 'r-2', side: 'red', type: 'tokkyuu', pos: { row: 3, col: 5 }, captured: false, promoted: false },
+    ];
+    assert('うごける ばしょ: 2つの駒が動けるマスは1回だけ数える', ns.reachablePositions(overlapPieces, 'red').length === 7);
+
+    const capturedPieces = [Object.assign({}, overlapPieces[0], { captured: true })];
+    assert('うごける ばしょ: 取られた駒は含まない', ns.reachablePositions(capturedPieces, 'red').length === 0);
+
+    assert('うごける ばしょ: 取れる相手の駒のマスを含む', keysOf(ns.reachablePositions(threatPieces, 'red')) === '4,4');
   };
 
 })(window.DenshaShogi);

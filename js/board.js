@@ -48,12 +48,14 @@ window.DenshaShogi = window.DenshaShogi || {};
    * @param {string|null} [opts.peekedPieceId]
    * @param {string[]} [opts.threatenedIds]
    * @param {boolean} [opts.hintsEnabled]
+   * @param {{red: Position[], blue: Position[]}|null} [opts.moveAreas] - null なら表示しない
    */
   ns.renderBoard = (state, opts) => {
     opts = opts || {};
     const peekedPieceId = opts.peekedPieceId || null;
     const threatenedIds = opts.threatenedIds || [];
     const hintsEnabled = opts.hintsEnabled !== false;
+    const moveAreas = opts.moveAreas || { red: [], blue: [] };
     const isPeeking = !!peekedPieceId;
 
     const selectedPiece = ns.findPieceById(state.pieces, state.selectedPieceId);
@@ -75,6 +77,7 @@ window.DenshaShogi = window.DenshaShogi || {};
 
     const moveSet = toKeySet(selectedPiece ? ns.movablePositions(state.pieces, selectedPiece) : []);
     const peekMoveSet = toKeySet(peekedPiece ? ns.movablePositions(state.pieces, peekedPiece) : []);
+    const reachSets = { red: toKeySet(moveAreas.red), blue: toKeySet(moveAreas.blue) };
 
     const cells = boardEl.querySelectorAll('.cell');
     for (const cell of cells) {
@@ -84,6 +87,7 @@ window.DenshaShogi = window.DenshaShogi || {};
 
       const existingPiece = cell.querySelector('.piece');
       if (existingPiece) existingPiece.remove();
+      for (const mark of cell.querySelectorAll('.reach-mark')) mark.remove();
 
       const piece = pieceMap[key] || null;
 
@@ -118,6 +122,14 @@ window.DenshaShogi = window.DenshaShogi || {};
 
       if (peekMoveSet[key]) {
         cell.classList.add('peek-movable');
+      }
+
+      for (const side of ['red', 'blue']) {
+        if (!reachSets[side][key]) continue;
+        const mark = document.createElement('span');
+        mark.classList.add('reach-mark', `reach-${side}`);
+        if (selectedPiece || isPeeking) mark.classList.add('reach-dimmed');
+        cell.appendChild(mark);
       }
     }
   };
