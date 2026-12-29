@@ -745,3 +745,64 @@ html, body {
     font-size: 20px;
   }
 }
+
+/* 高さの低い横持ち（スマホ横持ちなど）— 縦に積むと盤がしゃこに重なるため3列に並べる */
+@media (orientation: landscape) and (max-height: 720px) {
+  #game-screen.active {
+    display: grid;
+    grid-template-columns: minmax(104px, 1fr) auto minmax(104px, 1fr);
+    grid-template-rows: auto 1fr 1fr;
+    grid-template-areas:
+      "turn  board controls"
+      "blue  board controls"
+      "red   board controls";
+    gap: 6px 8px;
+  }
+
+  #turn-display {
+    grid-area: turn;
+    font-size: 18px;
+  }
+
+  #blue-depot {
+    grid-area: blue;
+  }
+
+  #red-depot {
+    grid-area: red;
+  }
+
+  #game-screen .depot {
+    height: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  #board-container {
+    grid-area: board;
+    width: auto;
+  }
+
+  /* 高さいっぱい。ただし左右の列（各104px＋余白）の幅は必ず残す */
+  #board {
+    width: min((100dvh - 8px) * 7 / 6, 100vw - 232px);
+    max-width: none;
+    max-height: none;
+  }
+
+  /* 上の余白は右上のミュートボタンのぶん */
+  #game-screen .controls {
+    grid-area: controls;
+    height: 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 60px 0 0;
+  }
+
+  #game-screen .ctrl-btn {
+    flex: 0 1 72px;
+    padding: 0;
+    min-height: 60px;
+    font-size: 16px;
+  }}
