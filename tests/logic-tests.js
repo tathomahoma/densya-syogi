@@ -152,6 +152,54 @@ window.DenshaShogi = window.DenshaShogi || {};
     assert('うごける ばしょ: 取られた駒は含まない', ns.reachablePositions(capturedPieces, 'red').length === 0);
 
     assert('うごける ばしょ: 取れる相手の駒のマスを含む', keysOf(ns.reachablePositions(threatPieces, 'red')) === '4,4');
+
+    // --- 駒を取る・勝敗判定・あおの成り ---
+    const makePiece = (id, side, type, row, col) => ({ id, side, type, pos: { row, col }, captured: false, promoted: false });
+    // 指定の局面から id の駒を選んで動かす
+    const playMove = (phase, testPieces, id, row, col) => {
+      const start = Object.assign({}, ns.createGameState(phase), { pieces: testPieces });
+      return ns.movePiece(ns.selectPiece(start, id), row, col);
+    };
+    const findIn = (result, id) => result.state.pieces.find((p) => p.id === id);
+
+    const capturePieces = [
+      makePiece('r-t', 'red', 'tokkyuu', 3, 3),
+      makePiece('b-f', 'blue', 'futsuu', 4, 3),
+      makePiece('b-s', 'blue', 'shinkansen', 6, 4),
+    ];
+    const captureResult = playMove('red_turn', capturePieces, 'r-t', 4, 3);
+    assert('駒を取る: 取った駒を captured で返す', captureResult.moved && captureResult.captured !== null && captureResult.captured.id === 'b-f');
+    assert('駒を取る: 取られた駒は captured になる', findIn(captureResult, 'b-f').captured === true);
+    assert('駒を取る: そのマスには取った側の駒がいる', ns.pieceAt(captureResult.state.pieces, 4, 3).id === 'r-t');
+    assert('駒を取る: しんかんせん以外なら対局が続く', captureResult.state.phase === 'blue_turn' && captureResult.state.winner === null);
+    assert('駒を取る: 元の局面を書き換えない', capturePieces[1].captured === false && capturePieces[0].pos.row === 3);
+
+    const captureUndo = ns.undoMove(captureResult.state);
+    assert('駒を取る: もどすで取られた駒が戻る', ns.pieceAt(captureUndo.pieces, 4, 3).id === 'b-f' && ns.pieceAt(captureUndo.pieces, 3, 3).id === 'r-t');
+
+    const invalidResult = playMove('red_turn', capturePieces, 'r-t', 6, 4);
+    assert('動けないマスの駒は取れず、手番も変わらない', invalidResult.moved === false && invalidResult.captured === null && invalidResult.state.phase === 'red_turn');
+
+    const redWin = playMove('red_turn', [
+      makePiece('r-t', 'red', 'tokkyuu', 3, 3),
+      makePiece('b-s', 'blue', 'shinkansen', 4, 3),
+    ], 'r-t', 4, 3);
+    assert('あかがしんかんせんを取ると、あかの勝ち', redWin.state.phase === 'win' && redWin.state.winner === 'red');
+    assert('勝負がついたら手番はない', ns.currentSide(redWin.state) === null);
+    assert('勝負がついたら駒を選択できない', ns.selectPiece(redWin.state, 'r-t').selectedPieceId === null);
+    assert('勝負がついたらもどせない', ns.undoMove(redWin.state).phase === 'win');
+
+    const blueWin = playMove('blue_turn', [
+      makePiece('b-t', 'blue', 'tokkyuu', 4, 3),
+      makePiece('r-s', 'red', 'shinkansen', 3, 3),
+    ], 'b-t', 3, 3);
+    assert('あおがしんかんせんを取ると、あおの勝ち', blueWin.state.phase === 'win' && blueWin.state.winner === 'blue');
+
+    const bluePromotion = playMove('blue_turn', [makePiece('b-f', 'blue', 'futsuu', 3, 4)], 'b-f', 2, 4);
+    assert('あおの駒がrow2に入ると成る', bluePromotion.promoted === true && findIn(bluePromotion, 'b-f').promoted === true);
+
+    const blueNoPromotion = playMove('blue_turn', [makePiece('b-f', 'blue', 'futsuu', 4, 4)], 'b-f', 3, 4);
+    assert('あおの駒はrow3ではまだ成らない', blueNoPromotion.moved === true && findIn(blueNoPromotion, 'b-f').promoted === false);
   };
 
 })(window.DenshaShogi);
