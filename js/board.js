@@ -23,7 +23,6 @@ window.DenshaShogi = window.DenshaShogi || {};
       for (let col = 1; col <= ns.COLS; col++) {
         const cell = document.createElement('div');
         cell.classList.add('cell');
-        cell.classList.add((row + col) % 2 === 0 ? 'cell-light' : 'cell-dark');
         cell.dataset.row = String(row);
         cell.dataset.col = String(col);
         cell.setAttribute('role', 'gridcell');
@@ -48,14 +47,14 @@ window.DenshaShogi = window.DenshaShogi || {};
    * @param {string|null} [opts.peekedPieceId]
    * @param {string[]} [opts.threatenedIds]
    * @param {boolean} [opts.hintsEnabled]
-   * @param {{red: Position[], blue: Position[]}|null} [opts.moveAreas] - null なら表示しない
+   * @param {{side: Side, positions: Position[]}|null} [opts.moveArea] - 塗るマスと色。null なら塗らない
    */
   ns.renderBoard = (state, opts) => {
     opts = opts || {};
     const peekedPieceId = opts.peekedPieceId || null;
     const threatenedIds = opts.threatenedIds || [];
     const hintsEnabled = opts.hintsEnabled !== false;
-    const moveAreas = opts.moveAreas || { red: [], blue: [] };
+    const moveArea = opts.moveArea || null;
     const isPeeking = !!peekedPieceId;
 
     const selectedPiece = ns.findPieceById(state.pieces, state.selectedPieceId);
@@ -77,17 +76,17 @@ window.DenshaShogi = window.DenshaShogi || {};
 
     const moveSet = toKeySet(selectedPiece ? ns.movablePositions(state.pieces, selectedPiece) : []);
     const peekMoveSet = toKeySet(peekedPiece ? ns.movablePositions(state.pieces, peekedPiece) : []);
-    const reachSets = { red: toKeySet(moveAreas.red), blue: toKeySet(moveAreas.blue) };
+    const reachSet = toKeySet(moveArea ? moveArea.positions : []);
 
     const cells = boardEl.querySelectorAll('.cell');
     for (const cell of cells) {
       const key = `${cell.dataset.row},${cell.dataset.col}`;
 
-      cell.classList.remove('selected', 'movable', 'capturable', 'peeked', 'peek-movable');
+      cell.classList.remove('selected', 'movable', 'capturable', 'peeked', 'peek-movable',
+        'reach-red', 'reach-blue', 'reach-dimmed');
 
       const existingPiece = cell.querySelector('.piece');
       if (existingPiece) existingPiece.remove();
-      for (const mark of cell.querySelectorAll('.reach-mark')) mark.remove();
 
       const piece = pieceMap[key] || null;
 
@@ -124,12 +123,11 @@ window.DenshaShogi = window.DenshaShogi || {};
         cell.classList.add('peek-movable');
       }
 
-      for (const side of ['red', 'blue']) {
-        if (!reachSets[side][key]) continue;
-        const mark = document.createElement('span');
-        mark.classList.add('reach-mark', `reach-${side}`);
-        if (selectedPiece || isPeeking) mark.classList.add('reach-dimmed');
-        cell.appendChild(mark);
+      // 選択中のマスは黄色いリングを優先し、塗らない
+      const isSelectedCell = !!selectedPiece && piece === selectedPiece;
+      if (reachSet[key] && !isSelectedCell) {
+        cell.classList.add(`reach-${moveArea.side}`);
+        if (selectedPiece || isPeeking) cell.classList.add('reach-dimmed');
       }
     }
   };

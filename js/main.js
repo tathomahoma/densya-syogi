@@ -12,18 +12,17 @@
     const side = ns.currentSide(state);
     const threatenedIds = side ? ns.threatenedPieceIds(state.pieces, side) : [];
 
-    const moveAreas = side && ns.getMoveAreaEnabled()
-      ? {
-        red: ns.reachablePositions(state.pieces, 'red'),
-        blue: ns.reachablePositions(state.pieces, 'blue'),
-      }
+    // 手番の相手が動けるマスを見せる（§5.8.4）
+    const opponentSide = side === 'red' ? 'blue' : 'red';
+    const moveArea = side && ns.getMoveAreaEnabled()
+      ? { side: opponentSide, positions: ns.reachablePositions(state.pieces, opponentSide) }
       : null;
 
     ns.renderBoard(state, {
       peekedPieceId,
       threatenedIds,
       hintsEnabled: ns.getHintsEnabled(),
-      moveAreas,
+      moveArea,
     });
 
     if (side) {

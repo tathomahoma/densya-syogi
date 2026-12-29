@@ -187,7 +187,8 @@ html, body {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(6, 1fr);
-  gap: 2px;
+  --cell-gap: 2px;
+  gap: var(--cell-gap);
   padding: 4px;
   background: #8b7355;
   border: 4px solid #6b5335;
@@ -205,18 +206,11 @@ html, body {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
+  background: #fdfaf2; /* 塗り（§5.8.4）の色が濁らないよう、明るい1色にする */
   cursor: pointer;
   transition: background 0.15s;
   min-width: 0;
   min-height: 0;
-}
-
-.cell-light {
-  background: #f5edd6;
-}
-
-.cell-dark {
-  background: #e8dcc0;
 }
 
 /* 選択された駒のマス */
@@ -256,33 +250,63 @@ html, body {
 }
 
 /* --- うごける ばしょ (§5.8.4) --- */
-/* 色・形・左右の位置で区別し、中央のまると右上のバッジを避けて下の隅に置く */
+/* 相手が動けるマスを相手の色で塗る。マスの地を塗ったうえで、駒のいるマスでも
+   見えるよう薄い塗りを駒の上に重ねる。枠線（色だけに頼らないため）はマスの間の
+   すき間に引き、隣り合うマスどうしで1本の線を共有する。重なっても濃くならない
+   よう、枠線は不透明にする */
 
-.reach-mark {
+.cell.reach-red {
+  --reach-line: #d23c3c;
+  background: #f7aaa6;
+  border-radius: 0;
+}
+
+.cell.reach-blue {
+  --reach-line: #3c6ee0;
+  background: #9cc2ff;
+  border-radius: 0;
+}
+
+.cell.reach-red.reach-dimmed {
+  --reach-line: #e58a8a;
+  background: #fbd0cd;
+}
+
+.cell.reach-blue.reach-dimmed {
+  --reach-line: #86a8ee;
+  background: #c8dcff;
+}
+
+.cell.reach-red::before,
+.cell.reach-blue::before {
+  content: '';
   position: absolute;
-  bottom: 4%;
-  width: 26%;
-  height: 26%;
-  border: 1px solid #fff;
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  inset: calc(-1 * var(--cell-gap));
+  border: var(--cell-gap) solid var(--reach-line);
   pointer-events: none;
-  z-index: 4;
+  z-index: 1;
 }
 
-.reach-red {
-  left: 4%;
-  background: #d03838;
-  border-radius: 50%;
+.cell.reach-red::before {
+  background: rgba(230, 50, 50, 0.2);
 }
 
-.reach-blue {
-  right: 6%;
-  background: #2858c8;
-  transform: rotate(45deg) scale(0.9);
+.cell.reach-blue::before {
+  background: rgba(30, 100, 255, 0.2);
 }
 
-.reach-mark.reach-dimmed {
-  opacity: 0.3;
+.cell.reach-red.reach-dimmed::before {
+  background: rgba(230, 50, 50, 0.12);
+}
+
+.cell.reach-blue.reach-dimmed::before {
+  background: rgba(30, 100, 255, 0.12);
+}
+
+/* 選んだ駒の動ける先（緑・紫のまる）は塗りより手前に出す */
+.cell.movable::after,
+.cell.peek-movable::after {
+  z-index: 2;
 }
 
 /* --- 駒 --- */

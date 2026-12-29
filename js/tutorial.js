@@ -40,7 +40,6 @@ window.DenshaShogi = window.DenshaShogi || {};
       for (let c = 1; c <= cols; c++) {
         const cell = document.createElement('div');
         cell.classList.add('cell');
-        cell.classList.add((r + c) % 2 === 0 ? 'cell-light' : 'cell-dark');
         cell.dataset.row = String(r);
         cell.dataset.col = String(c);
         const piece = pieces.find((p) => p.row === r && p.col === c);
