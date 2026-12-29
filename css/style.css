@@ -187,7 +187,8 @@ html, body {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(6, 1fr);
-  gap: 2px;
+  --cell-gap: 2px;
+  gap: var(--cell-gap);
   padding: 4px;
   background: #8b7355;
   border: 4px solid #6b5335;
@@ -205,18 +206,11 @@ html, body {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
+  background: #fdfaf2; /* 塗り（§5.8.4）の色が濁らないよう、明るい1色にする */
   cursor: pointer;
   transition: background 0.15s;
   min-width: 0;
   min-height: 0;
-}
-
-.cell-light {
-  background: #f5edd6;
-}
-
-.cell-dark {
-  background: #e8dcc0;
 }
 
 /* 選択された駒のマス */
@@ -253,6 +247,66 @@ html, body {
   background: rgba(150, 80, 200, 0.5);
   border-radius: 50%;
   pointer-events: none;
+}
+
+/* --- うごける ばしょ (§5.8.4) --- */
+/* 相手が動けるマスを相手の色で塗る。マスの地を塗ったうえで、駒のいるマスでも
+   見えるよう薄い塗りを駒の上に重ねる。枠線（色だけに頼らないため）はマスの間の
+   すき間に引き、隣り合うマスどうしで1本の線を共有する。重なっても濃くならない
+   よう、枠線は不透明にする */
+
+.cell.reach-red {
+  --reach-line: #d23c3c;
+  background: #f7aaa6;
+  border-radius: 0;
+}
+
+.cell.reach-blue {
+  --reach-line: #3c6ee0;
+  background: #9cc2ff;
+  border-radius: 0;
+}
+
+.cell.reach-red.reach-dimmed {
+  --reach-line: #e58a8a;
+  background: #fbd0cd;
+}
+
+.cell.reach-blue.reach-dimmed {
+  --reach-line: #86a8ee;
+  background: #c8dcff;
+}
+
+.cell.reach-red::before,
+.cell.reach-blue::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--cell-gap));
+  border: var(--cell-gap) solid var(--reach-line);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cell.reach-red::before {
+  background: rgba(230, 50, 50, 0.2);
+}
+
+.cell.reach-blue::before {
+  background: rgba(30, 100, 255, 0.2);
+}
+
+.cell.reach-red.reach-dimmed::before {
+  background: rgba(230, 50, 50, 0.12);
+}
+
+.cell.reach-blue.reach-dimmed::before {
+  background: rgba(30, 100, 255, 0.12);
+}
+
+/* 選んだ駒の動ける先（緑・紫のまる）は塗りより手前に出す */
+.cell.movable::after,
+.cell.peek-movable::after {
+  z-index: 2;
 }
 
 /* --- 駒 --- */
@@ -442,7 +496,9 @@ html, body {
 }
 
 .ctrl-btn {
-  flex: 1;
+  flex: 1 1 auto; /* 文字数に応じて幅を配分し、狭い画面でも折り返さない */
+  padding: 0 4px;
+  white-space: nowrap;
   min-height: 52px;
   font-size: 20px;
   font-family: inherit;
@@ -457,6 +513,19 @@ html, body {
 .ctrl-btn:active {
   transform: scale(0.95);
   background: #d8d0c4;
+}
+
+/* オン/オフ切り替え。オンは色だけでなく太枠でも示す */
+.ctrl-btn.toggle-btn {
+  min-height: 60px;
+}
+
+.ctrl-btn.toggle-btn[aria-pressed="true"],
+.tutorial-toggle.toggle-on {
+  background: #fff6d8;
+  border: 5px solid #b08020;
+  color: #333;
+  font-weight: bold;
 }
 
 /* --- 勝利画面 --- */
@@ -489,6 +558,14 @@ html, body {
   .turn-display {
     font-size: 20px;
     padding: 8px 0;
+  }
+
+  .ctrl-btn {
+    font-size: 18px;
+  }
+
+  #tutorial-message {
+    font-size: 20px;
   }
 
   .piece {
@@ -572,17 +649,36 @@ html, body {
   align-items: center;
   justify-content: center;
   white-space: pre-line;
+  word-break: keep-all; /* ことばの途中で改行しない（空白の位置で折り返す） */
   line-height: 1.5;
+  padding: 0 44px; /* 右上のミュートボタンに重ならないよう左右をあける */
 }
 
 .tutorial-board-wrap {
   position: relative;
   width: 100%;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 16px;
   flex: 1;
   min-height: 0;
+}
+
+/* 対局画面の「👣」ボタンの見本。押せないので cursor は変えない */
+.tutorial-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  height: 60px;
+  flex-shrink: 0;
+  font-size: 20px;
+  border: 3px solid #888;
+  border-radius: 12px;
+  background: #e8e0d4;
+  color: #555;
 }
 
 .tutorial-board {
@@ -665,8 +761,8 @@ html, body {
 
 /* 成りゾーンハイライト */
 .cell.promotion-zone {
-  background: rgba(240, 192, 64, 0.2) !important;
-  box-shadow: inset 0 0 0 2px rgba(240, 192, 64, 0.4);
+  background: #fde9a6; /* 半透明にすると盤の茶色が透けてくすむ */
+  box-shadow: inset 0 0 0 2px #f0c040;
 }
 
 /* PC ブラウザ縦長ウィンドウ（1200px以上） */
@@ -695,5 +791,90 @@ html, body {
   .ctrl-btn {
     min-height: 52px;
     font-size: 20px;
+  }
+}
+
+/* 高さの低い横持ち（スマホ横持ちなど）— 縦に積むと盤がしゃこに重なるため3列に並べる */
+@media (orientation: landscape) and (max-height: 720px) {
+  #game-screen.active {
+    display: grid;
+    grid-template-columns: minmax(104px, 1fr) auto minmax(104px, 1fr);
+    grid-template-rows: auto 1fr 1fr;
+    grid-template-areas:
+      "turn  board controls"
+      "blue  board controls"
+      "red   board controls";
+    gap: 6px 8px;
+  }
+
+  #turn-display {
+    grid-area: turn;
+    font-size: 18px;
+  }
+
+  #blue-depot {
+    grid-area: blue;
+  }
+
+  #red-depot {
+    grid-area: red;
+  }
+
+  #game-screen .depot {
+    height: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  #board-container {
+    grid-area: board;
+    width: auto;
+  }
+
+  /* 高さいっぱい。ただし左右の列（各104px＋余白）の幅は必ず残す */
+  #board {
+    width: min((100dvh - 8px) * 7 / 6, 100vw - 232px);
+    max-width: none;
+    max-height: none;
+  }
+
+  /* 上の余白は右上のミュートボタンのぶん */
+  #game-screen .controls {
+    grid-area: controls;
+    height: 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 60px 0 0;
+  }
+
+  #game-screen .ctrl-btn {
+    flex: 0 1 72px;
+    padding: 0;
+    min-height: 60px;
+    font-size: 16px;
+  }
+  /* あそびかた: 見本のボタンは盤の横に置き、マスは残りの高さに収める */
+  #tutorial-screen {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .tutorial-message {
+    font-size: 20px;
+    min-height: 60px;
+  }
+
+  .tutorial-board-wrap {
+    flex-direction: row;
+  }
+
+  .tutorial-board {
+    max-height: none;
+  }
+
+  .tutorial-board .cell {
+    width: min(68px, (100dvh - 210px) / 4);
+    height: min(68px, (100dvh - 210px) / 4);
   }
 }

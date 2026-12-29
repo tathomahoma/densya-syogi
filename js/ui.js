@@ -5,6 +5,18 @@ window.DenshaShogi = window.DenshaShogi || {};
 ((ns) => {
   'use strict';
 
+  // --- 設定の保存（localStorage の安全ラッパー） ---
+  // プライベートブラウズ等では localStorage が例外を投げることがあるため、
+  // 読み書きは必ずこのラッパーを通す（失敗しても遊べることを優先）。
+
+  ns.storageGet = (key) => {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  };
+
+  ns.storageSet = (key, value) => {
+    try { localStorage.setItem(key, value); } catch (e) {}
+  };
+
   // --- 効果音システム (§5.5) ---
 
   let audioCtx = null;
@@ -22,7 +34,7 @@ window.DenshaShogi = window.DenshaShogi || {};
     try {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       masterGain = audioCtx.createGain();
-      muted = localStorage.getItem('muteAll') === 'true';
+      muted = ns.storageGet('muteAll') === 'true';
       masterGain.gain.value = muted ? 0 : 0.5;
       masterGain.connect(audioCtx.destination);
 
@@ -32,12 +44,17 @@ window.DenshaShogi = window.DenshaShogi || {};
       for (let i = 0; i < size; i++) {
         data[i] = Math.random() * 2 - 1;
       }
-    } catch (e) {}
+    } catch (e) {
+      // 途中で失敗したら全部無効化し、以後の効果音呼び出しを安全な no-op にする
+      audioCtx = null;
+      masterGain = null;
+      noiseBuffer = null;
+    }
   };
 
   ns.toggleMute = () => {
     muted = !muted;
-    localStorage.setItem('muteAll', muted ? 'true' : 'false');
+    ns.storageSet('muteAll', muted ? 'true' : 'false');
     if (masterGain) {
       masterGain.gain.value = muted ? 0 : 0.5;
     }
@@ -414,18 +431,25 @@ window.DenshaShogi = window.DenshaShogi || {};
       clearTimeout(bgmTimerId);
       bgmTimerId = null;
     }
-    if (bgmGain) {
-      const t = audioCtx.currentTime;
-      bgmGain.gain.setValueAtTime(bgmGain.gain.value, t);
-      bgmGain.gain.linearRampToValueAtTime(0, t + 0.5);
-    }
-    const nodes = bgmNodes;
+    // すぐに参照を手放し、フェードアウト中に startBgm が再度呼ばれても
+    // 新しい bgmGain を壊さないようにする
+    const oldGain = bgmGain;
+    const oldNodes = bgmNodes;
+    bgmGain = null;
     bgmNodes = [];
+
+    if (oldGain) {
+      const t = audioCtx.currentTime;
+      oldGain.gain.setValueAtTime(oldGain.gain.value, t);
+      oldGain.gain.linearRampToValueAtTime(0, t + 0.5);
+    }
     setTimeout(() => {
-      for (const node of nodes) {
+      for (const node of oldNodes) {
         try { node.stop(); } catch (e) {}
       }
-      bgmGain = null;
+      if (oldGain) {
+        try { oldGain.disconnect(); } catch (e) {}
+      }
     }, 600);
   };
 
@@ -434,10 +458,10 @@ window.DenshaShogi = window.DenshaShogi || {};
 
   // --- ヒント設定 (§5.8.3) ---
 
-  ns.getHintsEnabled = () => localStorage.getItem('hintsEnabled') !== 'false';
+  ns.getHintsEnabled = () => ns.storageGet('hintsEnabled') !== 'false';
 
   ns.setHintsEnabled = (enabled) => {
-    localStorage.setItem('hintsEnabled', enabled ? 'true' : 'false');
+    ns.storageSet('hintsEnabled', enabled ? 'true' : 'false');
   };
 
   ns.updateHintsButton = () => {
@@ -445,6 +469,25 @@ window.DenshaShogi = window.DenshaShogi || {};
     if (!btn) return;
     const enabled = ns.getHintsEnabled();
     btn.textContent = `⚠️ あぶないよ サイン：${enabled ? 'オン' : 'オフ'}`;
+  };
+
+  // --- うごける ばしょ設定 (§5.8.4) ---
+
+  // localStorage が使えない環境でも切り替えられるよう、値はメモリにも持つ
+  let moveAreaEnabled = ns.storageGet('moveAreaEnabled') === 'true';
+
+  ns.getMoveAreaEnabled = () => moveAreaEnabled;
+
+  ns.setMoveAreaEnabled = (enabled) => {
+    moveAreaEnabled = enabled;
+    ns.storageSet('moveAreaEnabled', enabled ? 'true' : 'false');
+  };
+
+  ns.updateMoveAreaButton = () => {
+    const btn = document.getElementById('move-area-btn');
+    const enabled = ns.getMoveAreaEnabled();
+    btn.textContent = `👣 ${enabled ? 'オン' : 'オフ'}`;
+    btn.setAttribute('aria-pressed', String(enabled));
   };
 
   // --- 画面制御 ---

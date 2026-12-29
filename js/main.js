@@ -12,10 +12,17 @@
     const side = ns.currentSide(state);
     const threatenedIds = side ? ns.threatenedPieceIds(state.pieces, side) : [];
 
+    // 手番の相手が動けるマスを見せる（§5.8.4）
+    const opponentSide = side === 'red' ? 'blue' : 'red';
+    const moveArea = side && ns.getMoveAreaEnabled()
+      ? { side: opponentSide, positions: ns.reachablePositions(state.pieces, opponentSide) }
+      : null;
+
     ns.renderBoard(state, {
       peekedPieceId,
       threatenedIds,
       hintsEnabled: ns.getHintsEnabled(),
+      moveArea,
     });
 
     if (side) {
@@ -134,6 +141,7 @@
     };
 
     const returnToTitle = () => {
+      if (processing) return; // 駒の移動アニメーション中は無視
       ns.stopBgm();
       peekedPieceId = null;
       state = ns.createGameState();
@@ -142,7 +150,7 @@
 
     document.getElementById('start-btn').addEventListener('click', () => {
       ns.initAudio();
-      if (localStorage.getItem('tutorialSeen') !== 'true') {
+      if (ns.storageGet('tutorialSeen') !== 'true') {
         ns.startTutorial(beginGame);
         return;
       }
@@ -157,6 +165,7 @@
     document.getElementById('quit-btn').addEventListener('click', returnToTitle);
 
     document.getElementById('undo-btn').addEventListener('click', () => {
+      if (processing) return; // 駒の移動アニメーション中は無視
       peekedPieceId = null;
       state = ns.undoMove(state);
       render();
@@ -182,7 +191,15 @@
       ns.updateHintsButton();
     });
 
+    document.getElementById('move-area-btn').addEventListener('click', () => {
+      ns.setMoveAreaEnabled(!ns.getMoveAreaEnabled());
+      ns.updateMoveAreaButton();
+      // 移動アニメーション中は再描画しない（完了時の render() で反映される）
+      if (!processing) render();
+    });
+
     ns.updateHintsButton();
+    ns.updateMoveAreaButton();
     ns.initTutorialNav();
     ns.initBoard(document.getElementById('board'), handleCellTap);
   });
